@@ -31,6 +31,7 @@ import { PlaylistsView } from './components/PlaylistsView';
 import { TutorialsView } from './components/TutorialsView';
 import { ScenariosView } from './components/ScenariosView';
 import { ActiveSessionBanner } from './components/ActiveSessionBanner';
+import { StemStackView } from './components/StemStackView';
 
 const STORAGE_KEYS = {
   CUSTOM_TRACKS: 'pulsedeck_custom_tracks_v1',
@@ -1033,6 +1034,8 @@ export default function App() {
             </section>
           </div>
         )}
+
+        {activeSection === 'stems' && <StemStackView />}
 
         {activeSection === 'playlists' && (
           <PlaylistsView
