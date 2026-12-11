@@ -177,4 +177,4 @@ export interface ScenarioChallenge {
   objectives: ScenarioObjective[];
 }
 
-export type AppSection = 'studio' | 'playlists' | 'tutorials' | 'scenarios';
+export type AppSection = 'studio' | 'stems' | 'playlists' | 'tutorials' | 'scenarios';
