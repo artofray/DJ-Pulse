@@ -1,0 +1,6 @@
+{
+  "name": "PulseDeck",
+  "description": "Live DJ mixing studio with Suno and music link importing, major DJ playlist crates, hands-on tutorials, real-world gig scenarios, and simulated crowd acoustic passthrough.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
