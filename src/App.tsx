@@ -72,7 +72,9 @@ function nowTimeStr(): string {
 }
 
 export default function App() {
-  const [activeSection, setActiveSection] = useState<AppSection>('studio');
+  const [activeSection, setActiveSection] = useState<AppSection>(
+    new URLSearchParams(window.location.search).has('jam') ? 'stems' : 'studio',
+  );
   const [importerOpen, setImporterOpen] = useState(false);
   const [patternDeckId, setPatternDeckId] = useState<DeckId | null>(null);
 
