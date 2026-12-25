@@ -72,6 +72,19 @@ async function validateExternalUrl(rawUrl: string): Promise<URL> {
   return parsed;
 }
 
+/** fetch() that checks every redirect too, so a public link cannot bounce us into the local network. */
+async function fetchExternal(url: URL, init: RequestInit): Promise<Response> {
+  let current = url;
+  for (let hop = 0; hop < 6; hop++) {
+    const resp = await fetch(current.href, { ...init, redirect: 'manual' });
+    const location = resp.headers.get('location');
+    if (resp.status < 300 || resp.status >= 400 || !location) return resp;
+    await resp.body?.cancel();
+    current = await validateExternalUrl(new URL(location, current).href);
+  }
+  throw new Error('Too many redirects.');
+}
+
 function extractMetaContent(html: string, key: string): string | null {
   const escaped = key.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
   const patternA = new RegExp(
@@ -152,8 +165,7 @@ app.post('/api/resolve-link', async (req, res) => {
       try {
         const controller = new AbortController();
         const timeout = setTimeout(() => controller.abort(), 5000);
-        const pageResp = await fetch(parsed.href, {
-          redirect: 'follow',
+        const pageResp = await fetchExternal(parsed, {
           signal: controller.signal,
           headers: {
             'User-Agent': 'Mozilla/5.0 (compatible; PulseDeckImporter/1.0)',
@@ -259,8 +271,7 @@ app.get('/api/audio-proxy', async (req, res) => {
       headers.Range = req.headers.range;
     }
 
-    const upstream = await fetch(parsed.href, {
-      redirect: 'follow',
+    const upstream = await fetchExternal(parsed, {
       headers,
     });
 

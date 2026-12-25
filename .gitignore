@@ -6,3 +6,5 @@ coverage/
 *.log
 .env*
 !.env.example
+# Contains private artwork; copy it in by hand
+public/music_machine_vr_studio.glb
