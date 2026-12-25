@@ -3,6 +3,7 @@ import path from 'node:path';
 import dns from 'node:dns/promises';
 import net from 'node:net';
 import { fileURLToPath } from 'node:url';
+import { WebSocketServer, WebSocket } from 'ws';
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
@@ -314,6 +315,38 @@ app.get('/api/audio-proxy', async (req, res) => {
   }
 });
 
+// Jam rooms: two people per room, and everything one sends is passed to the other untouched.
+function startJamRelay(server: import('node:http').Server) {
+  const rooms = new Map<string, Set<WebSocket>>();
+  const wss = new WebSocketServer({ server, path: '/jam', maxPayload: 64 * 1024 });
+  wss.on('connection', (ws, req) => {
+    const code = new URL(req.url ?? '', 'http://localhost').searchParams.get('room') ?? '';
+    if (!/^[A-Z0-9]{8}$/.test(code)) {
+      ws.close(1008, 'Bad room code');
+      return;
+    }
+    const room = rooms.get(code) ?? new Set<WebSocket>();
+    if (room.size >= 2) {
+      ws.send(JSON.stringify({ type: 'full' }));
+      ws.close();
+      return;
+    }
+    rooms.set(code, room);
+    room.add(ws);
+    const toOthers = (data: Parameters<WebSocket['send']>[0], binary = false) => {
+      for (const other of room) if (other !== ws && other.readyState === WebSocket.OPEN) other.send(data, { binary });
+    };
+    if (room.size === 2) for (const c of room) c.send(JSON.stringify({ type: 'peer', present: true }));
+    ws.on('message', (data, isBinary) => toOthers(data as Buffer, isBinary));
+    ws.on('error', () => ws.terminate());
+    ws.on('close', () => {
+      room.delete(ws);
+      toOthers(JSON.stringify({ type: 'peer', present: false }));
+      if (!room.size) rooms.delete(code);
+    });
+  });
+}
+
 async function startServer() {
   const isProd = process.env.NODE_ENV === 'production';
 
@@ -333,9 +366,10 @@ async function startServer() {
   }
 
   const port = Number(process.env.PORT) || 3000;
-  app.listen(port, '0.0.0.0', () => {
+  const server = app.listen(port, '0.0.0.0', () => {
     console.log(`PulseDeck server listening on http://0.0.0.0:${port}`);
   });
+  startJamRelay(server);
 }
 
 startServer();
