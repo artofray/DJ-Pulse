@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useRef, useState, lazy, Suspense } from 'react';
 import {
   AppSection,
   CrowdPassthroughState,
@@ -32,6 +32,9 @@ import { TutorialsView } from './components/TutorialsView';
 import { ScenariosView } from './components/ScenariosView';
 import { ActiveSessionBanner } from './components/ActiveSessionBanner';
 import { StemStackView } from './components/StemStackView';
+
+// three.js is large, so it loads only when the VR page is opened.
+const VrStudioView = lazy(() => import('./components/VrStudioView'));
 
 const STORAGE_KEYS = {
   CUSTOM_TRACKS: 'pulsedeck_custom_tracks_v1',
@@ -1038,6 +1041,12 @@ export default function App() {
         )}
 
         {activeSection === 'stems' && <StemStackView />}
+
+        {activeSection === 'vr' && (
+          <Suspense fallback={null}>
+            <VrStudioView />
+          </Suspense>
+        )}
 
         {activeSection === 'playlists' && (
           <PlaylistsView
